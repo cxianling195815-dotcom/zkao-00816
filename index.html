@@ -1205,6 +1205,7 @@ textarea { width: 100%; min-height: 92px; resize: vertical; }
             <div class="fc-meta">
               <span class="badge">${esc(c.id)} · ${esc(c.mu)}</span>
               <span class="badge warn">${stars(c.stars)} · ${esc(c.level)}</span>
+              ${getCardExamTypeBadges(c)}
               ${cs==="mastered" ? `<span class="badge ok">✓ 已掌握</span>` : cs==="need" ? `<span class="badge bad">⚑ 需巩固</span>` : ""}
             </div>
             <h3 style="margin:4px 0 10px;">${i+1}. ${esc(c.title)}</h3>
@@ -1233,6 +1234,7 @@ textarea { width: 100%; min-height: 92px; resize: vertical; }
             <div class="fc-meta">
               <span class="badge">${esc(c.id)} · ${esc(c.mu)} (${esc(muObj?muObj.chapter:"")})</span>
               <span class="badge warn">${stars(c.stars)} · ${esc(c.level)}</span>
+              ${getCardExamTypeBadges(c)}
               ${c.tags.map(t=>`<span class="badge">${esc(t)}</span>`).join("")}
               ${state.cardSrs[c.id]?.nextDue ? `<span class="badge ${state.cardSrs[c.id].nextDue <= todayStr() ? "bad" : "ok"}">🧠 R${(state.cardSrs[c.id].stage||0)+1} · ${state.cardSrs[c.id].nextDue <= todayStr() ? "今日到期" : "下次 " + state.cardSrs[c.id].nextDue.slice(5)}</span>` : ""}
             </div>
