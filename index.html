@@ -189,6 +189,19 @@ textarea { width: 100%; min-height: 92px; resize: vertical; }
   padding: 7px 11px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; color: var(--text);
 }
 .full-ans-box { margin-top: 12px; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: var(--bg); max-width: 100%; box-sizing: border-box; overflow-wrap: break-word; }
+.must-exam-box {
+  margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+  background: rgba(37,87,214,0.05); border: 1px solid rgba(37,87,214,0.22);
+}
+.must-exam-box h4 { margin: 0 0 8px; font-size: 0.9rem; color: var(--primary); }
+.must-exam-group { margin-bottom: 8px; }
+.must-exam-group:last-child { margin-bottom: 0; }
+.must-exam-label { font-size: 0.8rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.must-exam-item {
+  font-size: 0.84rem; line-height: 1.5; padding: 5px 8px; margin-bottom: 4px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+}
+.must-exam-kw { color: var(--ok); font-weight: 600; font-size: 0.8rem; margin-top: 2px; }
 .full-ans-title { font-size: 0.88rem; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
 .kw-chip {
   padding: 3px 10px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
@@ -1181,6 +1194,53 @@ textarea { width: 100%; min-height: 92px; resize: vertical; }
     return `<span class="badge warn">🏷️ 重点考型：${out.join(" / ")}</span>`;
   }
 
+  function getMuExamSummary(muId){
+    const qs = DATA.questions.filter(q => q.mu === muId);
+    const tCnt = qs.filter(q => q.type === "term").length;
+    const sCnt = qs.filter(q => q.type === "short").length;
+    const eCnt = qs.filter(q => q.type === "essay").length;
+    const oCnt = qs.filter(q => q.type === "single" || q.type === "fill" || q.type === "judge").length;
+    const parts = [];
+    if(tCnt) parts.push(`名解 ${tCnt} 题`);
+    if(sCnt) parts.push(`简答 ${sCnt} 题`);
+    if(eCnt) parts.push(`论述 ${eCnt} 题`);
+    if(oCnt) parts.push(`客观 ${oCnt} 题`);
+    return parts.join(" · ") || "核心考点";
+  }
+
+  function renderCardMustExamBlock(c){
+    const qs = DATA.questions.filter(q => q.mu === c.mu);
+    const terms = qs.filter(q => q.type === "term");
+    const shorts = qs.filter(q => q.type === "short");
+    const essays = qs.filter(q => q.type === "essay");
+    const objs = qs.filter(q => q.type === "single" || q.type === "fill" || q.type === "judge");
+
+    const renderGroup = (title, arr) => {
+      if(!arr.length) return "";
+      return `<div class="must-exam-group">
+        <div class="must-exam-label">${title}（共 ${arr.length} 题）</div>
+        ${arr.map(q => {
+          const kws = (q.keywords && q.keywords.length) ? q.keywords.join(" ｜ ") : "";
+          return `<div class="must-exam-item">
+            <div><strong>${esc(q.stem)}</strong></div>
+            ${kws ? `<div class="must-exam-kw">🎯 必背拿分点：${esc(kws)}</div>` : ""}
+          </div>`;
+        }).join("")}
+      </div>`;
+    };
+
+    return `<div class="must-exam-box">
+      <h4>🔥 本节（${esc(c.mu)}）必考知识点与拿分点清单</h4>
+      ${renderGroup("🏷️ 必考名词解释（3分/题）", terms)}
+      ${renderGroup("✏️ 必考简答题（6分/题）", shorts)}
+      ${renderGroup("📝 必考论述题（10–13分/题）", essays)}
+      <div class="must-exam-group" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;">
+        <span class="muted" style="font-size:0.82rem;">⚡ 客观题（单选/填空/判断）：本节共 <strong>${objs.length}</strong> 道高频考题</span>
+        <button class="btn sm primary" data-go-quiz-mu="${esc(c.mu)}">✏️ 直接刷本节 ${qs.length} 题</button>
+      </div>
+    </div>`;
+  }
+
   function renderCards(){
     const list = getFilteredCards();
     const cardWrap = document.getElementById("fcCardWrap");
@@ -1210,6 +1270,7 @@ textarea { width: 100%; min-height: 92px; resize: vertical; }
             <h3 style="margin:4px 0 10px;">${i+1}. ${esc(c.title)}</h3>
             <div class="fc-section"><h4>💡 零基础白话翻译</h4><div>${renderBold(c.plain)}</div></div>
             <div class="fc-section"><h4>🎯 标准采分点</h4><ul>${c.key_points.map(k=>`<li>${renderBold(k)}</li>`).join("")}</ul></div>
+            ${renderCardMustExamBlock(c)}
             ${c.pitfall ? `<div class="fc-section warn"><h4>⚠️ 避坑与勘误</h4><div>${renderBold(c.pitfall)}</div></div>` : ""}
             <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <button class="btn sm ${state.cardSrs[c.id]?.lastRating==="forgot"?"danger":""}" data-fc-srs="${esc(c.id)}:forgot">😵 忘了 (明日R1)</button>
@@ -1243,12 +1304,14 @@ textarea { width: 100%; min-height: 92px; resize: vertical; }
 
           ${!fcFlipped ? `
             <div class="fc-section" style="text-align:center;padding:42px 20px;">
-              <div class="muted" style="margin-bottom:14px;">先尝试在脑海里回忆：这个概念的白话意思和采分关键词是什么？</div>
+              <div class="muted" style="margin-bottom:8px;">📌 本节考试题型分布：<strong>${getMuExamSummary(c.mu)}</strong></div>
+              <div class="muted" style="margin-bottom:14px;">先尝试在脑海里回忆：本节必考名解/简答的拿分关键词是什么？</div>
               <button class="btn primary" id="btnFlipCard">👁 翻面查看答案（或按 空格键）</button>
             </div>
           ` : `
             <div class="fc-section"><h4>💡 零基础白话翻译</h4><div>${renderBold(c.plain)}</div></div>
             <div class="fc-section"><h4>🎯 标准采分点（背诵金句）</h4><ul>${c.key_points.map(k=>`<li>${renderBold(k)}</li>`).join("")}</ul></div>
+            ${renderCardMustExamBlock(c)}
             ${c.pitfall ? `<div class="fc-section warn"><h4>⚠️ 避坑与勘误</h4><div>${renderBold(c.pitfall)}</div></div>` : ""}
           `}
         </div>
@@ -1279,6 +1342,17 @@ textarea { width: 100%; min-height: 92px; resize: vertical; }
     if(e.target.id === "btnFlipCard" || e.target.id === "btnFcFlip"){ fcFlipped = !fcFlipped; renderCards(); return; }
     if(e.target.id === "btnFcPrev"){ fcIdx--; fcFlipped = false; renderCards(); return; }
     if(e.target.id === "btnFcNext"){ fcIdx++; fcFlipped = false; renderCards(); return; }
+    const goQuizBtn = e.target.closest("[data-go-quiz-mu]");
+    if(goQuizBtn){
+      const muId = goQuizBtn.dataset.goQuizMu;
+      document.getElementById("qType").value = "ALL";
+      document.getElementById("qChapter").value = "ALL";
+      updateMuDropdown("qChapter", "qMu");
+      document.getElementById("qMu").value = muId;
+      document.getElementById("qStar").value = "0";
+      qIdx = 0; qOrderOverride = null;
+      switchTab("quiz"); renderQuiz(); return;
+    }
     const mk = e.target.closest("[data-fc-mark]");
     if(mk){
       const beforeLen = getFilteredCards().length;
